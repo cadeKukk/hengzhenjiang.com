@@ -31,6 +31,7 @@ site/                     What gets deployed. Generated: do not edit by hand.
 draft/
   index.template.html     Source of the page: markup, CSS, JS and all English copy
   i18n.zh.json            All Chinese copy, keyed by the English string it replaces
+  i18n.en.json            The page's English text nodes as first extracted (Sep 2026); not read by the build
   build.py                Builds site/ and draft/index.html
   collabs.py              The 19 creator posts shown in the Lovart section
   img/                    Hero image, portrait and small inline copies of photos
@@ -43,6 +44,52 @@ source/resume/            Résumé PDFs picked up by the build
 
 Two folders are deliberately not in git: `current-site/` (a clone of the previous GitHub Pages
 site, kept locally for the original 76-photo library) and `next steps/` (working documents).
+
+## How the build fits together
+
+`draft/build.py` reads the template, the Chinese dictionary, the photo and post lists, the
+prepared images and the résumés, and renders the page twice: once for the deployed site with
+images as files, once as a single self-contained file.
+
+```mermaid
+flowchart LR
+  subgraph inputs["Committed inputs"]
+    T["draft/index.template.html<br/>markup, CSS, JS, English copy"]
+    Z["draft/i18n.zh.json<br/>title, strings, patterns"]
+    N["ROW1 / ROW2 in build.py<br/>24 field-note photos and captions"]
+    C["draft/collabs.py<br/>19 creator posts"]
+    CT["site/assets/collabs/<br/>thumbnails fetched once"]
+    I["draft/img/<br/>duke-px.png, portrait.jpg"]
+    P["source/resume/<br/>EN and ZH PDFs"]
+  end
+  G[("current-site/ gallery-v2<br/>local only, needed for new photos")]
+
+  N --> PN["prepare_notes<br/>ffmpeg: 640x480 card, full size,<br/>560 px inline copy"]
+  G -.-> PN
+  C --> PC["prepare_collabs<br/>shrink thumbnails to 800 px,<br/>420 px inline copies"]
+  CT --> PC
+  P --> PR["prepare_resumes<br/>copy PDFs"]
+
+  T --> RS["render for the site<br/>images as file paths,<br/>YouTube previews on"]
+  Z --> RS
+  T --> RI["render inline<br/>images as data URIs, résumé links<br/>to the live site, YouTube previews off"]
+  Z --> RI
+  I --> RS
+  I --> RI
+  PN --> RS
+  PN --> RI
+  PC --> RS
+  PC --> RI
+  PR --> RS
+
+  RS --> SITE["site/index.html + site/assets/"]
+  RI --> DRAFT["draft/index.html<br/>one file, about 3 MB"]
+  SITE --> V["vercel deploy --prod<br/>hengzhen-jiang.vercel.app"]
+```
+
+The ffmpeg steps skip any photo whose derived files are already newer than the original, and
+fall back to the committed files when the original library is missing, so a fresh clone builds
+without `current-site/`. The build stops if any `{{placeholder}}` in the template is left unfilled.
 
 ## Building and deploying
 
@@ -61,11 +108,12 @@ fresh clone builds without the original photo library.
 **English text** lives directly in `draft/index.template.html`. Search for the sentence you
 want to change and edit it in place.
 
-**Chinese text** lives in `draft/i18n.zh.json` as `"English string": "中文"` pairs. The page
-swaps text nodes at runtime, so the key must match the English text exactly, including
-punctuation. If you change an English sentence in the template, update its key here too, or
+**Chinese text** lives in `draft/i18n.zh.json`, under `strings`, as `"English string": "中文"`
+pairs. The page swaps text nodes at runtime, so the key must match the English text exactly
+(trimmed), including punctuation. If you change an English sentence in the template, update its key here too, or
 that sentence will fall back to English in the Chinese version. A couple of numbered captions
-use the `patterns` list at the top of the file instead of exact keys.
+use the `patterns` list at the top of the file instead of exact keys, and an element with a
+`data-zh` attribute uses that text instead of the dictionary.
 
 **Résumés**: replace the PDFs in `source/resume/` keeping the same file names, then rebuild.
 Both the header menu and the footer link to them.
