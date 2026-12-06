@@ -52,38 +52,31 @@ prepared images and the résumés, and renders the page twice: once for the depl
 images as files, once as a single self-contained file.
 
 ```mermaid
-flowchart LR
+flowchart TD
   subgraph inputs["Committed inputs"]
+    N["ROW1 / ROW2 in build.py<br/>24 field-note photos and captions"]
+    C["draft/collabs.py + site/assets/collabs/<br/>19 creator posts, thumbnails fetched once"]
+    P["source/resume/<br/>EN and ZH PDFs"]
     T["draft/index.template.html<br/>markup, CSS, JS, English copy"]
     Z["draft/i18n.zh.json<br/>title, strings, patterns"]
-    N["ROW1 / ROW2 in build.py<br/>24 field-note photos and captions"]
-    C["draft/collabs.py<br/>19 creator posts"]
-    CT["site/assets/collabs/<br/>thumbnails fetched once"]
     I["draft/img/<br/>duke-px.png, portrait.jpg"]
-    P["source/resume/<br/>EN and ZH PDFs"]
   end
   G[("current-site/ gallery-v2<br/>local only, needed for new photos")]
 
-  N --> PN["prepare_notes<br/>ffmpeg: 640x480 card, full size,<br/>560 px inline copy"]
   G -.-> PN
-  C --> PC["prepare_collabs<br/>shrink thumbnails to 800 px,<br/>420 px inline copies"]
-  CT --> PC
-  P --> PR["prepare_resumes<br/>copy PDFs"]
+  N --> PN["prepare_notes<br/>ffmpeg: 640x480 card, full size, 560 px inline copy"]
+  C --> PC["prepare_collabs<br/>thumbnails shrunk to 800 px, 420 px inline copies"]
+  P --> PR["prepare_resumes<br/>PDFs copied to site/assets/resume/"]
 
-  T --> RS["render for the site<br/>images as file paths,<br/>YouTube previews on"]
-  Z --> RS
-  T --> RI["render inline<br/>images as data URIs, résumé links<br/>to the live site, YouTube previews off"]
-  Z --> RI
-  I --> RS
-  I --> RI
-  PN --> RS
-  PN --> RI
-  PC --> RS
-  PC --> RI
-  PR --> RS
+  PN --> R{{"render, run twice"}}
+  PC --> R
+  PR --> R
+  T --> R
+  Z --> R
+  I --> R
 
-  RS --> SITE["site/index.html + site/assets/"]
-  RI --> DRAFT["draft/index.html<br/>one file, about 3 MB"]
+  R -->|"images as files, YouTube previews on"| SITE["site/index.html + site/assets/"]
+  R -->|"images as data URIs, résumé links to the live site, YouTube previews off"| DRAFT["draft/index.html<br/>one file, about 3 MB"]
   SITE --> V["vercel deploy --prod<br/>hengzhen-jiang.vercel.app"]
 ```
 
