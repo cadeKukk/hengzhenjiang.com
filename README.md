@@ -80,9 +80,8 @@ flowchart TD
   SITE --> V["vercel deploy --prod<br/>hengzhen-jiang.vercel.app"]
 ```
 
-The ffmpeg steps skip any photo whose derived files are already newer than the original, and
-fall back to the committed files when the original library is missing, so a fresh clone builds
-without `current-site/`. The build stops if any `{{placeholder}}` in the template is left unfilled.
+The ffmpeg steps skip any photo whose derived files are already newer than the original. The
+build stops if any `{{placeholder}}` in the template is left unfilled.
 
 ## Building and deploying
 
