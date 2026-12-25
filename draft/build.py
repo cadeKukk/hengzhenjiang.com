@@ -111,6 +111,18 @@ def render(template, notes, inline):
     assert '{{' not in t, 'unresolved placeholder'
     return t
 
+def link_preview(head):
+    """Open Graph / Twitter tags, so a shared link shows a card. Image URLs have to be absolute."""
+    title = re.search(r'<title>(.*?)</title>', head).group(1)
+    desc = re.search(r'<meta name="description" content="([^"]*)">', head).group(1)
+    shutil.copyfile(IMG / 'og-card.jpg', SITE / 'assets' / 'og-card.jpg')
+    tags = [('property', 'og:type', 'website'), ('property', 'og:url', LIVE), ('property', 'og:title', title),
+            ('property', 'og:description', desc), ('property', 'og:image', LIVE + 'assets/og-card.jpg'),
+            ('property', 'og:image:width', '1200'), ('property', 'og:image:height', '630'),
+            ('property', 'og:image:alt', 'Hengzhen Jiang, MEng Financial Technology, Duke University, over a pixel-art Duke Chapel'),
+            ('name', 'twitter:card', 'summary_large_image')]
+    return ''.join(f'<meta {kind}="{key}" content="{value}">\n' for kind, key, value in tags)
+
 def main():
     template = (DRAFT / 'index.template.html').read_text()
     notes = prepare_notes()
@@ -120,7 +132,7 @@ def main():
     head_end = site_html.index('<style>')
     head, body = site_html[:head_end], site_html[head_end:]
     style_end = body.index('</style>') + len('</style>')
-    doc = ('<!doctype html>\n<html lang="en">\n<head>\n' + head + body[:style_end] +
+    doc = ('<!doctype html>\n<html lang="en">\n<head>\n' + head + link_preview(head) + body[:style_end] +
            '\n<meta name="theme-color" content="#f5f5f2">\n</head>\n<body>\n' + body[style_end:] + '\n</body>\n</html>\n')
     (SITE / 'index.html').write_text(doc)
     (DRAFT / 'index.html').write_text(render(template, notes, inline=True))

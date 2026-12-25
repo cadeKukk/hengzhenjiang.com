@@ -137,6 +137,10 @@ scrolling row as `(gallery number, caption)`. Captions are English; add the Chin
 Thumbnails were fetched once into `site/assets/collabs/`; a new post needs its thumbnail added
 there by hand (YouTube: `https://i.ytimg.com/vi/<id>/hqdefault.jpg`).
 
+**Link preview**: `build.py` writes the Open Graph tags for the deployed page from the template's
+title and description. The picture is `draft/img/og-card.jpg` (1200 by 630); replace it to change
+the card.
+
 **Timeline, education, work and project entries** are plain HTML in the template.
 
 ## How the page works
