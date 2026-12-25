@@ -107,6 +107,24 @@ that sentence will fall back to English in the Chinese version. A couple of numb
 use the `patterns` list at the top of the file instead of exact keys, and an element with a
 `data-zh` attribute uses that text instead of the dictionary.
 
+To see which translations an English edit has orphaned, run this from the repository root. It
+prints every dictionary key that no longer appears in the page's sources:
+
+```sh
+python3 - <<'EOF'
+import html, json, pathlib
+d = pathlib.Path("draft")
+page = html.unescape("".join((d / f).read_text() for f in ("index.template.html", "build.py", "collabs.py")))
+for key in json.loads((d / "i18n.zh.json").read_text())["strings"]:
+    if key not in page:
+        print("no longer on the page:", key)
+EOF
+```
+
+No output means every key still matches. If you change "practical AI workflows" to "useful AI
+workflows" in the introduction, it prints the old sentence, which is the key to update. It does
+not catch new English text that has no translation yet: switch the page to Chinese to spot that.
+
 **Résumés**: replace the PDFs in `source/resume/` keeping the same file names, then rebuild.
 Both the header menu and the footer link to them.
 
